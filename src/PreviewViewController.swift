@@ -2,9 +2,28 @@ import Cocoa
 import Quartz
 import SceneKit
 
+/// SCNView where the scroll wheel / two-finger scroll zooms toward the orbit target
+/// (SceneKit's default maps scrolling to panning).
+final class ZoomSCNView: SCNView {
+    override func scrollWheel(with event: NSEvent) {
+        guard let cam = pointOfView else { return super.scrollWheel(with: event) }
+        var dy = event.scrollingDeltaY
+        if !event.hasPreciseScrollingDeltas { dy *= 8 } // mouse wheel notches
+        if dy == 0 { return }
+        let target = simd_float3(defaultCameraController.target)
+        let pos = cam.simdWorldPosition
+        let offset = pos - target
+        let dist = simd_length(offset)
+        guard dist > 0 else { return }
+        let zf = Float(cam.camera?.zFar ?? 1000)
+        let newDist = min(max(dist * powf(0.99, Float(dy)), zf * 0.0005), zf * 0.5)
+        cam.simdWorldPosition = target + offset / dist * newDist
+    }
+}
+
 /// Space-bar preview: interactive 3D view of the model with a plate picker.
 final class PreviewViewController: NSViewController, QLPreviewingController {
-    private let scnView = SCNView()
+    private let scnView = ZoomSCNView()
     private var picker: NSSegmentedControl?
     private var doc: ThreeMFDocument?
     private var sceneCache: [Int: SCNScene] = [:]
