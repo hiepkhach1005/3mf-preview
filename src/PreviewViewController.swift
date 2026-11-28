@@ -14,13 +14,15 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
     override func loadView() {
         let root = NSView(frame: NSRect(x: 0, y: 0, width: 900, height: 680))
         root.wantsLayer = true
+        root.appearance = NSAppearance(named: .aqua)
         scnView.translatesAutoresizingMaskIntoConstraints = false
         scnView.allowsCameraControl = true
         scnView.autoenablesDefaultLighting = false
         scnView.antialiasingMode = .multisampling4X
-        scnView.backgroundColor = NSColor(calibratedWhite: 0.13, alpha: 1)
+        scnView.backgroundColor = NSColor(calibratedRed: 0.86, green: 0.87, blue: 0.89, alpha: 1)
         root.addSubview(scnView)
         spinner.style = .spinning
+        spinner.isDisplayedWhenStopped = false
         spinner.translatesAutoresizingMaskIntoConstraints = false
         root.addSubview(spinner)
         NSLayoutConstraint.activate([
@@ -134,7 +136,7 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
         let pw = CGFloat(max(size.x, size.y, 20)) * 1.25
         let bed = SCNBox(width: pw, height: CGFloat(radius) * 0.02, length: pw, chamferRadius: pw * 0.03)
         let bm = SCNMaterial()
-        bm.diffuse.contents = NSColor(calibratedWhite: 0.24, alpha: 1)
+        bm.diffuse.contents = NSColor(calibratedWhite: 0.62, alpha: 1)
         bm.roughness.contents = 0.9
         bed.materials = [bm]
         let bedNode = SCNNode(geometry: bed)
@@ -143,9 +145,9 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
 
         // Lights
         let amb = SCNNode(); amb.light = SCNLight(); amb.light!.type = .ambient
-        amb.light!.intensity = 350
+        amb.light!.intensity = 450
         scene.rootNode.addChildNode(amb)
-        for (dir, inten) in [(SIMD3<Float>(-0.6, -1, -0.5), 900.0), (SIMD3<Float>(0.7, -0.4, 0.8), 450.0)] {
+        for (dir, inten) in [(SIMD3<Float>(-0.6, -1, -0.5), 800.0), (SIMD3<Float>(0.7, -0.4, 0.8), 350.0)] {
             let l = SCNNode(); l.light = SCNLight(); l.light!.type = .directional
             l.light!.intensity = CGFloat(inten)
             l.simdLook(at: dir, up: SIMD3(0, 1, 0), localFront: SIMD3(0, 0, -1))
@@ -163,6 +165,9 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
         let d = CGFloat(radius) * 3.2
         cam.position = SCNVector3(d * 0.55, CGFloat(size.z) / 2 + d * 0.45, d * 0.7)
         cam.look(at: target)
+        // Headlight that follows the camera so the visible side is always lit.
+        let head = SCNLight(); head.type = .directional; head.intensity = 450
+        cam.light = head
         scene.rootNode.addChildNode(cam)
         DispatchQueue.main.async { self.scnView.defaultCameraController.target = target }
         return scene
@@ -184,9 +189,12 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
         let g = SCNGeometry(sources: [vs, ns], elements: [el])
         let mat = SCNMaterial()
         mat.lightingModel = .blinn
-        mat.diffuse.contents = NSColor(calibratedRed: CGFloat(m.color.x), green: CGFloat(m.color.y),
-                                       blue: CGFloat(m.color.z), alpha: 1)
-        mat.specular.contents = NSColor(calibratedWhite: 0.25, alpha: 1)
+        // Very dark filaments (e.g. black) would render as a flat silhouette: lift them to a readable charcoal.
+        var c = m.color
+        let lum = 0.2126 * c.x + 0.7152 * c.y + 0.0722 * c.z
+        if lum < 0.25 { let k: Float = (0.25 - lum) / 0.25 * 0.22; c = c * (1 - k) + SIMD4(repeating: k) }
+        mat.diffuse.contents = NSColor(calibratedRed: CGFloat(c.x), green: CGFloat(c.y), blue: CGFloat(c.z), alpha: 1)
+        mat.specular.contents = NSColor(calibratedWhite: 0.35, alpha: 1)
         mat.shininess = 0.3
         mat.isDoubleSided = true
         g.materials = [mat]
