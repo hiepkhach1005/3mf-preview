@@ -14,8 +14,12 @@ enum ZipThumb {
     ]
 
     static func thumbnail(at url: URL) -> Data? {
-        guard let d = try? Data(contentsOf: url, options: .alwaysMapped) else { return nil }
-        let entries = centralDirectory(d)
+        guard let z = ZipArchive(url: url) else { return nil }
+        return thumbnail(in: z)
+    }
+
+    static func thumbnail(in z: ZipArchive) -> Data? {
+        let d = z.data, entries = z.entries
         for c in candidates {
             if let e = entries[c], let out = extract(d, e) { return out }
         }
@@ -35,7 +39,7 @@ enum ZipThumb {
     }
     private static func u32(_ d: Data, _ o: Int) -> Int { u16(d, o) | u16(d, o + 2) << 16 }
 
-    private static func centralDirectory(_ d: Data) -> [String: Entry] {
+    static func centralDirectory(_ d: Data) -> [String: Entry] {
         var res: [String: Entry] = [:]
         let n = d.count
         guard n > 22 else { return res }
@@ -64,11 +68,11 @@ enum ZipThumb {
         return res
     }
 
-    private static func extract(_ d: Data, _ e: Entry) -> Data? {
+    static func extract(_ d: Data, _ e: Entry) -> Data? {
         let o = e.offset
         guard o + 30 <= d.count, u32(d, o) == 0x04034b50 else { return nil }
         let start = o + 30 + u16(d, o + 26) + u16(d, o + 28)
-        guard start + e.csize <= d.count, e.usize > 0, e.usize < 64_000_000 else { return nil }
+        guard start + e.csize <= d.count, e.usize > 0, e.usize < 1_500_000_000 else { return nil }
         let comp = d.subdata(in: d.startIndex + start ..< d.startIndex + start + e.csize)
         switch e.method {
         case 0: return comp
@@ -84,5 +88,32 @@ enum ZipThumb {
             return written == e.usize ? out : nil
         default: return nil
         }
+    }
+}
+
+/// Memory-mapped ZIP archive with lookup by entry name.
+final class ZipArchive {
+    let data: Data
+    let entries: [String: ZipThumb.Entry]
+    private let lower: [String: String]
+
+    init?(url: URL) {
+        guard let d = try? Data(contentsOf: url, options: .alwaysMapped) else { return nil }
+        data = d
+        entries = ZipThumb.centralDirectory(d)
+        guard !entries.isEmpty else { return nil }
+        var l: [String: String] = [:]
+        for k in entries.keys { l[k.lowercased()] = k }
+        lower = l
+    }
+
+    /// Reads an entry; accepts leading "/" and is case-insensitive as a fallback.
+    func read(_ name: String) -> Data? {
+        var n = name
+        while n.hasPrefix("/") { n.removeFirst() }
+        if let e = entries[n] ?? lower[n.lowercased()].flatMap({ entries[$0] }) {
+            return ZipThumb.extract(data, e)
+        }
+        return nil
     }
 }

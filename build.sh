@@ -29,7 +29,7 @@ mkext() { # name module point principal extraAttrs sources...
 <key>CFBundleName</key><string>$N</string>
 <key>CFBundleDisplayName</key><string>3MF Preview</string>
 <key>CFBundlePackageType</key><string>XPC!</string>
-<key>CFBundleVersion</key><string>1</string><key>CFBundleShortVersionString</key><string>1.0</string>
+<key>CFBundleVersion</key><string>2</string><key>CFBundleShortVersionString</key><string>1.1</string>
 <key>LSMinimumSystemVersion</key><string>$MIN</string>
 <key>NSExtension</key><dict>
  <key>NSExtensionPointIdentifier</key><string>$PT</string>
@@ -42,8 +42,8 @@ P
 
 mkext Thumbnail ThumbExt com.apple.quicklook.thumbnail ThumbnailProvider \
   '<key>QLThumbnailMinimumDimension</key><integer>0</integer>' src/ThumbnailProvider.swift
-mkext Preview PreviewExt com.apple.quicklook.preview PreviewProvider \
-  '<key>QLIsDataBasedPreview</key><true/>' src/PreviewProvider.swift
+mkext Preview PreviewExt com.apple.quicklook.preview PreviewViewController \
+  '' src/PreviewViewController.swift src/ThreeMF.swift
 
 sc "$OUT/Contents/MacOS/3MFPreview" src/App.swift
 cat > "$OUT/Contents/Info.plist" <<P
@@ -54,7 +54,7 @@ cat > "$OUT/Contents/Info.plist" <<P
 <key>CFBundleIconFile</key><string>AppIcon</string>
 <key>CFBundleName</key><string>3MF Preview</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleVersion</key><string>1</string><key>CFBundleShortVersionString</key><string>1.0</string>
+<key>CFBundleVersion</key><string>2</string><key>CFBundleShortVersionString</key><string>1.1</string>
 <key>LSMinimumSystemVersion</key><string>$MIN</string>
 <key>UTImportedTypeDeclarations</key><array><dict>
  <key>UTTypeIdentifier</key><string>local.threemfpreview.3mf</string>

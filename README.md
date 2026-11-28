@@ -2,11 +2,12 @@
 
 # 3MF Preview
 
-Quick Look extension cho macOS: hiện **thumbnail trong Finder** và **xem trước khi bấm Space** cho file `.3mf` (Bambu Studio, OrcaSlicer, PrusaSlicer, MakerWorld, Printables…), giống như macOS làm sẵn với file STL.
+Quick Look extension cho macOS: hiện **thumbnail trong Finder** và **xem trước 3D xoay được khi bấm Space** (chọn được từng plate) cho file `.3mf` (Bambu Studio, OrcaSlicer, PrusaSlicer, MakerWorld, Printables…), giống như macOS làm sẵn với file STL.
 
 *A tiny macOS Quick Look extension that shows Finder thumbnails and Space-bar previews for `.3mf` 3D-printing files.*
 
-- Nhẹ: chỉ đọc ảnh PNG có sẵn trong file 3MF, không render 3D, không chạy nền, không sửa file.
+- **Space → mô hình 3D**: kéo để xoay, cuộn để zoom, chọn plate ở thanh phía trên. Màu theo filament của từng object/part.
+- Thumbnail Finder nhẹ: chỉ đọc ảnh PNG có sẵn trong file. Không chạy nền, không sửa file.
 - Hoạt động ở mọi thư mục, ổ ngoài, USB.
 - Universal: Apple Silicon và Intel, macOS 13 trở lên.
 
@@ -49,7 +50,8 @@ cp -R "build/3MF Preview.app" /Applications/
 |---|---|
 | `src/ZipThumb.swift` | Đọc ZIP tối giản, lấy PNG thumbnail trong file 3MF |
 | `src/ThumbnailProvider.swift` | Extension thumbnail cho Finder |
-| `src/PreviewProvider.swift` | Extension xem trước khi bấm Space |
+| `src/ThreeMF.swift` | Đọc mesh, component, plate và màu filament trong 3MF |
+| `src/PreviewViewController.swift` | Xem trước 3D (SceneKit) khi bấm Space |
 | `src/App.swift` | App chứa extension |
 
 ## License
